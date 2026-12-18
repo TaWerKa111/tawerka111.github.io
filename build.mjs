@@ -1,16 +1,24 @@
 import {mkdir, writeFile} from 'node:fs/promises';
 
 const owner = 'TaWerKa111';
+const org = 'dadg-tech';
 const github = `https://github.com/${owner}`;
 const site = 'https://tawerka111.github.io';
+const hidden = new Set([owner, 'tawerka111.github.io', '.github', 'dadg-tech.github.io', 'meowair', 'bot-docs']);
 const repos = [];
-for (let page = 1; ; page++) {
-  const response = await fetch(`https://api.github.com/users/${owner}/repos?per_page=100&page=${page}&sort=updated`);
-  if (!response.ok) throw Error(`GitHub: ${response.status}`);
-  const batch = await response.json();
-  repos.push(...batch.filter(r => !r.private && !r.fork && !r.archived && ![owner, 'tawerka111.github.io'].includes(r.name)));
-  if (batch.length < 100) break;
+for (const url of [
+  `https://api.github.com/users/${owner}/repos`,
+  `https://api.github.com/orgs/${org}/repos`,
+]) {
+  for (let page = 1; ; page++) {
+    const response = await fetch(`${url}?per_page=100&page=${page}&sort=updated`);
+    if (!response.ok) throw Error(`GitHub: ${response.status}`);
+    const batch = await response.json();
+    repos.push(...batch.filter(r => !r.private && !r.fork && !r.archived && !hidden.has(r.name)));
+    if (batch.length < 100) break;
+  }
 }
+repos.sort((a, b) => new Date(b.pushed_at || b.updated_at) - new Date(a.pushed_at || a.updated_at));
 if (!repos.length) throw Error('Empty catalog');
 const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const picks = [
@@ -70,7 +78,7 @@ header button{margin-left:auto}
 article:focus{outline:2px solid #ffb389;outline-offset:6px}
 @media(max-width:720px){#message{order:4;width:100%}#console{gap:8px;font-size:12px;padding:8px}#message:empty{display:none}header button{margin-left:0}#play{padding:0 9px}}
 </style>
-<nav>Глеб / открытый код <a href="${github}">@TaWerKa111 ↗</a></nav>
+<nav>Глеб / открытый код <span><a href="${github}">@TaWerKa111 ↗</a> &nbsp;·&nbsp; <a href="https://github.com/${org}">@${org} ↗</a></span></nav>
 <main><div id="game">
 <svg viewBox="0 0 1920 544" aria-label="Глеб — машина на набережной на закате" role="img">
 <defs>
